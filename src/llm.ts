@@ -1,14 +1,40 @@
 import * as protobuf from "protobufjs";
 import * as path from "path";
+import { Template } from "@huggingface/jinja";
 import { HailoConnection } from "./connection";
 import { HailoGenAIActionID, packPayload, unpackPayload } from "./protocol";
 import { HailoError, checkStatus } from "./errors";
 
 // --- Types ---
 
+export interface ToolCall {
+  /** Present in the OpenAI/Ollama wire shape; the chat template unwraps it. */
+  function: {
+    name: string;
+    arguments: Record<string, unknown>;
+  };
+}
+
 export interface Message {
-  role: "system" | "user" | "assistant";
+  role: "system" | "user" | "assistant" | "tool";
   content: string;
+  /** Set on assistant turns that invoked tools. Rendered by the model's template. */
+  tool_calls?: ToolCall[];
+  /** Optional tool name on `role: "tool"` messages. */
+  name?: string;
+}
+
+/**
+ * A tool/function definition in the OpenAI "function" shape, passed straight
+ * through to the model's own chat template (which serialises it with `tojson`).
+ */
+export interface ToolDefinition {
+  type?: string;
+  function: {
+    name: string;
+    description?: string;
+    parameters?: Record<string, unknown>;
+  };
 }
 
 export interface LLMGeneratorParams {
@@ -123,9 +149,25 @@ function decodeReply(buf: Buffer): Record<string, unknown> {
 
 // --- HailoLLM ---
 
+/**
+ * Fallback ChatML rendering, used only when the model reports no chat template
+ * or its template fails to render. Correct for Qwen-family models; other model
+ * families ship their own template, which is why the template path is preferred.
+ */
+function renderChatMLFallback(messages: Message[]): string {
+  let prompt = "";
+  for (const m of messages) {
+    prompt += `<|im_start|>${m.role}\n${m.content}<|im_end|>\n`;
+  }
+  prompt += `<|im_start|>assistant\n`;
+  return prompt;
+}
+
 export class HailoLLM {
   private conn: HailoConnection;
   private promptTemplate: string = "";
+  private compiledTemplate: Template | null = null;
+  private templateFailed = false;
   private defaultParams: LLMGeneratorParams | null = null;
 
   private constructor(conn: HailoConnection) {
@@ -194,16 +236,56 @@ export class HailoLLM {
   }
 
   /**
+   * Render messages (and optional tool definitions) into a prompt string using
+   * the model's *own* chat template, as reported by the server at create time.
+   *
+   * This matters for more than tidiness: the Qwen template's `{%- if tools %}`
+   * branch is what emits the `<tools>` block, tells the model to wrap calls in
+   * `<tool_call></tool_call>`, and maps `role: "tool"` onto a `<tool_response>`
+   * inside a user turn. Hand-rolling ChatML skips all of that, so tool calling
+   * and tool-result round trips cannot work. Templates also differ per model
+   * family, so there is no single correct hand-rolled mapping.
+   *
+   * Falls back to plain ChatML if the model reports no template or rendering
+   * fails, so an unexpected template can never take the server down.
+   */
+  renderPrompt(messages: Message[], tools?: ToolDefinition[]): string {
+    if (this.promptTemplate && !this.templateFailed) {
+      try {
+        if (!this.compiledTemplate) {
+          this.compiledTemplate = new Template(this.promptTemplate);
+        }
+        return this.compiledTemplate.render({
+          messages,
+          // Only define `tools` when non-empty: the template branches on its
+          // truthiness, and an empty array would still take the tools path.
+          ...(tools && tools.length > 0 ? { tools } : {}),
+          add_generation_prompt: true,
+        });
+      } catch (err) {
+        this.templateFailed = true;
+        console.warn(
+          "[hailo-node] chat template failed to render, falling back to ChatML:",
+          err instanceof Error ? err.message : err
+        );
+      }
+    }
+    return renderChatMLFallback(messages);
+  }
+
+  /**
    * Convenience method: generate a streaming response for the given messages.
    * Yields token strings as they are generated.
    */
   async *generate(
     messages: Message[],
-    params?: Partial<LLMGeneratorParams>
+    params?: Partial<LLMGeneratorParams>,
+    tools?: ToolDefinition[]
   ): AsyncGenerator<string, void, undefined> {
+    const prompt = this.renderPrompt(messages, tools);
     const generator = await this.createGenerator(params);
     try {
-      generator.write(messages);
+      generator.writePrompt(prompt);
       yield* generator.run();
     } finally {
       await generator.release();
@@ -326,14 +408,27 @@ export class LLMGenerator {
   }
 
   /**
-   * Accumulate prompt messages. Call before run().
-   * Messages are formatted using ChatML tokens (Qwen im_start/im_end format).
+   * Set the fully-rendered prompt string. Call before run().
+   *
+   * Prefer this over `write()`: rendering belongs to `HailoLLM.renderPrompt()`,
+   * which uses the model's own chat template. The RPC only ever accepts a flat
+   * pre-rendered string (`TextGenerationInput.initialPrompt`), so templating is
+   * unavoidably the client's job.
+   */
+  writePrompt(prompt: string): void {
+    this.prompt = prompt;
+  }
+
+  /**
+   * Accumulate prompt messages using hand-rolled ChatML.
+   *
+   * @deprecated Kept for backwards compatibility. This ignores the model's own
+   * chat template, so it cannot express tool definitions, assistant tool calls,
+   * or `role: "tool"` responses, and is only correct for Qwen-family models.
+   * Use `HailoLLM.generate()` / `renderPrompt()` + `writePrompt()` instead.
    */
   write(messages: Message[]): void {
-    for (const m of messages) {
-      this.prompt += `<|im_start|>${m.role}\n${m.content}<|im_end|>\n`;
-    }
-    this.prompt += `<|im_start|>assistant\n`;
+    this.prompt += renderChatMLFallback(messages);
   }
 
   /**

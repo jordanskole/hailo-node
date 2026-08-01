@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.19.9",
+    "@huggingface/jinja": "^0.5.9",
     "hono": "^4.11.7",
     "protobufjs": "^7.4.0"
   },
