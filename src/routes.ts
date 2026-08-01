@@ -7,6 +7,7 @@ import {
   type ToolCall,
   type ToolDefinition,
 } from "./llm";
+import { parseToolCalls } from "./toolparse";
 import type { ServerConfig } from "./config";
 import type { Mutex } from "./mutex";
 
@@ -167,10 +168,23 @@ export function createApp(
           }
 
           const totalDuration = (Date.now() - startTime) * 1_000_000;
+          // Tool calls can only be recognised once the full response is known,
+          // so they ride on the terminal chunk — the same place real Ollama
+          // puts them. Text tokens still stream normally above.
+          const parsed = tools?.length
+            ? parseToolCalls(trimAtStopSequence(buffer))
+            : null;
+
           const final = JSON.stringify({
             model,
             created_at: new Date().toISOString(),
-            message: { role: "assistant", content: "" },
+            message: {
+              role: "assistant",
+              content: "",
+              ...(parsed?.toolCalls.length
+                ? { tool_calls: parsed.toolCalls }
+                : {}),
+            },
             done: true,
             total_duration: totalDuration,
             eval_count: tokenCount,
@@ -203,10 +217,20 @@ export function createApp(
     }
 
     const totalDuration = (Date.now() - startTime) * 1_000_000;
+    // Only parse when tools were offered — otherwise an ordinary reply that
+    // happens to contain a JSON object would be rewritten into a tool call.
+    const parsed = tools?.length
+      ? parseToolCalls(fullContent)
+      : { content: fullContent, toolCalls: [] };
+
     return c.json({
       model,
       created_at: new Date().toISOString(),
-      message: { role: "assistant", content: fullContent },
+      message: {
+        role: "assistant",
+        content: parsed.content,
+        ...(parsed.toolCalls.length ? { tool_calls: parsed.toolCalls } : {}),
+      },
       done: true,
       total_duration: totalDuration,
       eval_count: tokenCount,
