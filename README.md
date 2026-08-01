@@ -92,11 +92,16 @@ The server exposes endpoints compatible with the [Ollama API](https://github.com
 
 | Method | Path            | Description                     |
 | ------ | --------------- | ------------------------------- |
-| POST   | `/api/chat`     | Chat completions (streaming/non-streaming) |
+| POST   | `/api/chat`     | Chat completions (streaming/non-streaming, supports `tools`) |
 | POST   | `/api/generate` | Text generation (streaming/non-streaming)  |
 | GET    | `/api/tags`     | List available models           |
 | GET    | `/api/version`  | Server version                  |
 | POST   | `/api/show`     | Model metadata                  |
+
+The HTTP API is **stateless**, matching Ollama: every request carries its full `messages` array, and the
+underlying LLM context is cleared at the start of each request. Multi-turn conversations work by resending
+the history, not by relying on server-side state. (Use the programmatic API directly if you want a
+long-lived, accumulating context.)
 
 ### POST /api/chat
 
@@ -252,53 +257,76 @@ await llm.clearContext();
 
 ### Tool / Function Calling
 
-Tool calling works the same way as with OpenAI, Anthropic, or Ollama — it's a client-side orchestration loop on top of regular token generation. The Hailo server is a pure token generator; tool calling is handled by formatting tool schemas into the prompt and parsing the model's output for tool call blocks.
+Tool calling is supported natively through the standard Ollama shape: send a `tools` array, get structured `tool_calls` back. Tool *execution* remains yours — the server never runs anything — but you no longer hand-format tool schemas or regex the output yourself.
 
-The pattern:
+Tool definitions are rendered using **the model's own chat template** (returned by the server as `promptTemplate` at create time). That matters: the template's tools branch is what emits the `<tools>` block, instructs the model to wrap calls in `<tool_call></tool_call>`, and maps `role: "tool"` onto a `<tool_response>` inside a user turn. Templates differ per model family, so this cannot be hand-rolled correctly for all of them.
 
-1. Include tool definitions in your messages (using the model's expected format)
-2. Stream tokens from `generate()`
-3. Detect tool call syntax in the output (e.g., Qwen2.5 uses `<tool_call>...</tool_call>` tags)
-4. Execute the tool locally
-5. Feed the result back as a new message and resume generation
+```bash
+curl http://localhost:11434/api/chat -d '{
+  "model": "qwen2.5:1.5b",
+  "stream": false,
+  "messages": [{"role": "user", "content": "What is the weather in Tokyo?"}],
+  "tools": [{
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "description": "Get the current weather for a city",
+      "parameters": {
+        "type": "object",
+        "properties": {"location": {"type": "string"}},
+        "required": ["location"]
+      }
+    }
+  }]
+}'
+```
 
-```typescript
-import { HailoLLM, Message } from "hailo-node";
+Response:
 
-const toolDef = `You have access to the following tools:
-- get_weather(location: string): Get current weather for a city
-
-When you want to call a tool, use: <tool_call>{"name": "get_weather", "arguments": {"location": "Paris"}}</tool_call>`;
-
-const messages: Message[] = [
-  { role: "system", content: `You are a helpful assistant. ${toolDef}` },
-  { role: "user", content: "What's the weather in Paris?" },
-];
-
-// Collect the full response
-let response = "";
-for await (const token of llm.generate(messages)) {
-  response += token;
-}
-
-// Parse for tool calls and handle them
-if (response.includes("<tool_call>")) {
-  const toolCall = JSON.parse(
-    response.match(/<tool_call>(.*?)<\/tool_call>/s)![1]
-  );
-  const result = await executeToolLocally(toolCall);
-
-  // Feed result back and continue
-  messages.push({ role: "assistant", content: response });
-  messages.push({ role: "user", content: `Tool result: ${JSON.stringify(result)}` });
-
-  for await (const token of llm.generate(messages)) {
-    process.stdout.write(token);
+```json
+{
+  "message": {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+      { "function": { "name": "get_weather", "arguments": { "location": "Tokyo" } } }
+    ]
   }
 }
 ```
 
-> **Note:** Tool calling quality depends on the model. Smaller models (e.g., Qwen2.5-1.5B) can follow the format but may produce unreliable results. Tool definitions also consume context window tokens, which are limited on Hailo.
+Execute the call yourself, then send the result back as a `tool` message to continue:
+
+```json
+{
+  "model": "qwen2.5:1.5b",
+  "stream": false,
+  "tools": [ ... same tools ... ],
+  "messages": [
+    {"role": "user", "content": "What is the weather in Tokyo?"},
+    {"role": "assistant", "content": "", "tool_calls": [
+      {"function": {"name": "get_weather", "arguments": {"location": "Tokyo"}}}
+    ]},
+    {"role": "tool", "content": "{\"location\":\"Tokyo\",\"temp_c\":22,\"conditions\":\"clear\"}"}
+  ]
+}
+```
+
+Because models vary in how they emit a call even given the same template, the response parser accepts `<tool_call>` tags, a ` ```json ` fenced block, or a bare JSON object. It only runs when the request supplied `tools`, so an ordinary reply that happens to contain JSON is never rewritten into a tool call.
+
+#### Programmatic use
+
+`generate()` takes tools as a third argument, and `renderPrompt()` is available if you want the rendered string:
+
+```typescript
+for await (const token of llm.generate(messages, params, tools)) {
+  process.stdout.write(token);
+}
+```
+
+> **Note:** Tool calling quality depends heavily on the model. `Qwen2.5-Coder-1.5B-Instruct` invokes tools reliably; `Qwen2.5-1.5B-Instruct` receives the tool definitions but frequently talks itself out of calling them. Tool definitions also consume context window tokens, which are limited on Hailo.
+
+> **Streaming:** with `tools` and `"stream": true`, text tokens stream as usual and `tool_calls` are attached to the final chunk (matching Ollama). A client watching the stream will see the raw call text go past before the structured form arrives.
 
 ## API Reference
 
@@ -401,6 +429,17 @@ cmake .. \
 cmake --build . --target hailort_server -j$(nproc)
 ```
 
+## Development
+
+```bash
+npx tsc --noEmit        # typecheck
+npm run test:toolparse  # tool-call parser tests (no hardware required)
+npm run build           # regenerate protobuf bindings + compile to dist/
+```
+
+`test:toolparse` runs offline against fixed strings, so it is safe to run anywhere. Everything else needs a
+reachable `hailort_server`.
+
 ## License
 
 MIT
@@ -409,3 +448,4 @@ MIT
 
 - [HailoRT](https://github.com/hailo-ai/hailort) - Hailo Runtime Library
 - [Hailo Model Zoo GenAI](https://github.com/hailo-ai/hailo_model_zoo_genai) - Pre-compiled GenAI HEF models
+- [ollama_gateway](https://github.com/hackdefendr/ollama_gateway) - Python/FastAPI equivalent of this project's HTTP layer
