@@ -1,12 +1,21 @@
 import { Hono } from "hono";
 import { stream } from "hono/streaming";
-import { HailoLLM, type Message, type LLMGeneratorParams } from "./llm";
+import {
+  HailoLLM,
+  type Message,
+  type LLMGeneratorParams,
+  type ToolCall,
+  type ToolDefinition,
+} from "./llm";
+import { parseToolCalls } from "./toolparse";
 import type { ServerConfig } from "./config";
 import type { Mutex } from "./mutex";
 
 interface ChatMessage {
-  role: "system" | "user" | "assistant";
+  role: "system" | "user" | "assistant" | "tool";
   content: string;
+  tool_calls?: ToolCall[];
+  name?: string;
 }
 
 interface ChatRequest {
@@ -14,6 +23,8 @@ interface ChatRequest {
   messages: ChatMessage[];
   stream?: boolean;
   options?: Record<string, unknown>;
+  /** Ollama tool definitions, passed through to the model's chat template. */
+  tools?: ToolDefinition[];
 }
 
 interface GenerateRequest {
@@ -66,11 +77,35 @@ function prependSystemPrompt(
   const result: Message[] = messages.map((m) => ({
     role: m.role,
     content: m.content,
+    ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}),
+    ...(m.name ? { name: m.name } : {}),
   }));
   if (result.length > 0 && result[0].role !== "system" && config.systemPrompt) {
     result.unshift({ role: "system", content: config.systemPrompt });
   }
   return result;
+}
+
+/**
+ * The Ollama HTTP API is stateless — every request carries its full message
+ * array — but the Hailo LLM session is stateful and accumulates context across
+ * generations. Without an explicit clear, the previous request's turns leak
+ * into the next one (observed: a system prompt from one request steering a
+ * later, unrelated request).
+ *
+ * Must be called while holding the mutex: it is an RPC on the shared connection.
+ * A failure here is logged rather than fatal — a stale context degrades output
+ * but should not fail the request outright.
+ */
+async function resetContext(llm: HailoLLM): Promise<void> {
+  try {
+    await llm.clearContext();
+  } catch (err) {
+    console.warn(
+      "[hailo-node] clearContext failed:",
+      err instanceof Error ? err.message : err,
+    );
+  }
 }
 
 export function createApp(
@@ -98,6 +133,7 @@ export function createApp(
     console.log(msg[msg.length - 1]);
     const messages = prependSystemPrompt(body.messages, config);
     const params = mapOptions(body.options);
+    const tools = body.tools;
     const model = config.modelDisplayName;
     const shouldStream = body.stream !== false;
 
@@ -115,8 +151,9 @@ export function createApp(
         });
 
         try {
+          await resetContext(llm);
           let buffer = "";
-          for await (const token of llm.generate(messages, params)) {
+          for await (const token of llm.generate(messages, params, tools)) {
             if (aborted) break;
             buffer += token;
             if (containsStopSequence(buffer)) break;
@@ -131,10 +168,23 @@ export function createApp(
           }
 
           const totalDuration = (Date.now() - startTime) * 1_000_000;
+          // Tool calls can only be recognised once the full response is known,
+          // so they ride on the terminal chunk — the same place real Ollama
+          // puts them. Text tokens still stream normally above.
+          const parsed = tools?.length
+            ? parseToolCalls(trimAtStopSequence(buffer))
+            : null;
+
           const final = JSON.stringify({
             model,
             created_at: new Date().toISOString(),
-            message: { role: "assistant", content: "" },
+            message: {
+              role: "assistant",
+              content: "",
+              ...(parsed?.toolCalls.length
+                ? { tool_calls: parsed.toolCalls }
+                : {}),
+            },
             done: true,
             total_duration: totalDuration,
             eval_count: tokenCount,
@@ -153,7 +203,8 @@ export function createApp(
     let tokenCount = 0;
 
     try {
-      for await (const token of llm.generate(messages, params)) {
+      await resetContext(llm);
+      for await (const token of llm.generate(messages, params, tools)) {
         fullContent += token;
         if (containsStopSequence(fullContent)) {
           fullContent = trimAtStopSequence(fullContent);
@@ -166,10 +217,20 @@ export function createApp(
     }
 
     const totalDuration = (Date.now() - startTime) * 1_000_000;
+    // Only parse when tools were offered — otherwise an ordinary reply that
+    // happens to contain a JSON object would be rewritten into a tool call.
+    const parsed = tools?.length
+      ? parseToolCalls(fullContent)
+      : { content: fullContent, toolCalls: [] };
+
     return c.json({
       model,
       created_at: new Date().toISOString(),
-      message: { role: "assistant", content: fullContent },
+      message: {
+        role: "assistant",
+        content: parsed.content,
+        ...(parsed.toolCalls.length ? { tool_calls: parsed.toolCalls } : {}),
+      },
       done: true,
       total_duration: totalDuration,
       eval_count: tokenCount,
@@ -203,6 +264,7 @@ export function createApp(
         });
 
         try {
+          await resetContext(llm);
           let buffer = "";
           for await (const token of llm.generate(messages, params)) {
             if (aborted) break;
@@ -241,6 +303,7 @@ export function createApp(
     let tokenCount = 0;
 
     try {
+      await resetContext(llm);
       for await (const token of llm.generate(messages, params)) {
         fullResponse += token;
         if (containsStopSequence(fullResponse)) {
