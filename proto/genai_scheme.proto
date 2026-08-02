@@ -1,7 +1,11 @@
 syntax = "proto3";
 
+option optimize_for = LITE_RUNTIME;
+
 message GenAIRpcRequest {
     oneof request {
+        LLM_Acquire_KV_Cache_Request llm_acquire_kv_cache = 27;
+
         LLM_Create_Request llm_create = 1;
         LLM_Get_Generator_Params_Request llm_get_generator_params = 2;
         LLM_Generator_Create_Request llm_generator_create = 3;
@@ -36,6 +40,8 @@ message GenAIRpcRequest {
 
 message GenAIRpcReply {
     oneof reply {
+        LLM_Acquire_KV_Cache_Reply llm_acquire_kv_cache = 27;
+
         LLM_Create_Reply llm_create = 1;
         LLM_Get_Generator_Params_Reply llm_get_generator_params = 2;
         LLM_Generator_Create_Reply llm_generator_create = 3;
@@ -115,7 +121,9 @@ message LLM_Generator_Create_Reply {
     uint32 status = 1;
 }
 
+
 message LLM_Generator_Write_Request {
+    // TODO (HRT-18669): Consider removing this RPC
 }
 
 message LLM_Generator_Write_Reply {
@@ -127,7 +135,7 @@ message LLM_Generator_Generate_Request {
 
 message LLM_Generator_Generate_Reply {
     uint32 status = 1;
-    repeated uint32 initial_prefix_tokens = 2;
+    repeated uint32 initial_prefix_tokens = 2;  // Initial prefix tokens to use for this generation session
 }
 
 message Embedding {
@@ -136,19 +144,19 @@ message Embedding {
 }
 
 message TextGenerationInput {
-    string initial_prompt = 1;
-    repeated uint32 tokens = 2;
-    repeated Embedding embeddings = 3;
+    string initial_prompt = 1;          // Client-side tokenizer: empty | Server-side tokenizer: valid on first iter
+    repeated uint32 tokens = 2;         // * first iter - Client-side tokenizer: combined prefix+input tokens | Server-side tokenizer: prefix tokens_history_before_reasoning
+                                        // * Subsequent iters - single token
+    repeated Embedding embeddings = 3;  // Client-side tokenizer: valid | Server-side tokenizer: empty
 }
 
 message TextGenerationOutput {
-    string output_token_str = 1;
+    string output_token_str = 1;    // Valid if tokenization is on server-side
     uint32 output_token_id = 2;
 }
 
 message LLM_Generator_Read_Request {
-    uint32 timeout_ms = 1;
-    TextGenerationInput generation_input = 2;
+    TextGenerationInput generation_input = 1;
 }
 
 message LLM_Generator_Read_Reply {
@@ -172,9 +180,11 @@ message LLM_Get_Context_Request {
 
 message LLM_Get_Context_Reply {
     uint32 status = 1;
+    // The next read will retrun the context buffer
 }
 
 message LLM_Set_Context_Request {
+    // Followed by sending the context buffer to the server
 }
 
 message LLM_Set_Context_Reply {
@@ -265,7 +275,7 @@ message LLM_Get_Max_Context_Capacity_Reply {
 
 message VLM_Create_Request {
     string group_id = 1;
-    string hef_path = 2;
+    string hef_path = 2; // non-empty means hef exists on server side
     repeated HefChunkInfo chunks_to_transfer = 3;
     bool tokenizer_on_host = 4;
     uint64 total_hef_size = 5;
@@ -294,8 +304,9 @@ message VLM_Create_Reply {
 }
 
 message VLM_Generator_Generate_Request {
-    uint32 number_of_frames = 1;
-    repeated uint32 video_frames_count_per_video = 3;
+    uint32 number_of_frames = 1; // Standalone frames
+    repeated uint32 video_frames_count_per_video = 3; // Holds a frame-count for each given video
+    bool raw_embeddings = 4; // If true, frames are raw embeddings instead of encoder inputs
 }
 
 message VLM_Generator_Generate_Reply {
@@ -329,6 +340,7 @@ message Speech2TextGeneratorParams {
 
 message Speech2Text_Generate_Request {
     Speech2TextGeneratorParams generator_params = 1;
+    // The next message to the server is the audio chunk
 }
 
 message ProtoSpeech2TextSegmentInfo {
@@ -356,4 +368,11 @@ message Speech2Text_Tokenize_Request {
 message Speech2Text_Tokenize_Reply {
     repeated int32 tokens = 1;
     uint32 status = 2;
+}
+
+message LLM_Acquire_KV_Cache_Request {
+}
+
+message LLM_Acquire_KV_Cache_Reply {
+    uint32 status = 1;
 }

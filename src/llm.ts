@@ -461,12 +461,12 @@ export class LLMGenerator {
         generationInput.tokens = prevTokenId !== null ? [prevTokenId] : [];
       }
 
+      // No timeout field here: HailoRT 5.3.0 dropped `timeout_ms` from
+      // LLM_Generator_Read_Request and moved generation_input to field 1.
+      // The read deadline is enforced client-side by conn.execute() below.
       const readPayload = encodeRequest(
         HailoGenAIActionID.LLM__GENERATOR_READ,
-        {
-          timeoutMs: 10_000,
-          generationInput,
-        }
+        { generationInput }
       );
       const readReply = decodeReply(await this.conn.execute(readPayload, 45_000));
       checkStatus(readReply.status as number, "Generator read");

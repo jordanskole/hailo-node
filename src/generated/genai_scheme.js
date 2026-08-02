@@ -15,6 +15,7 @@ $root.GenAIRpcRequest = (function() {
      * Properties of a GenAIRpcRequest.
      * @exports IGenAIRpcRequest
      * @interface IGenAIRpcRequest
+     * @property {ILLM_Acquire_KV_Cache_Request|null} [llmAcquireKvCache] GenAIRpcRequest llmAcquireKvCache
      * @property {ILLM_Create_Request|null} [llmCreate] GenAIRpcRequest llmCreate
      * @property {ILLM_Get_Generator_Params_Request|null} [llmGetGeneratorParams] GenAIRpcRequest llmGetGeneratorParams
      * @property {ILLM_Generator_Create_Request|null} [llmGeneratorCreate] GenAIRpcRequest llmGeneratorCreate
@@ -57,6 +58,14 @@ $root.GenAIRpcRequest = (function() {
                 if (properties[keys[i]] != null)
                     this[keys[i]] = properties[keys[i]];
     }
+
+    /**
+     * GenAIRpcRequest llmAcquireKvCache.
+     * @member {ILLM_Acquire_KV_Cache_Request|null|undefined} llmAcquireKvCache
+     * @memberof GenAIRpcRequest
+     * @instance
+     */
+    GenAIRpcRequest.prototype.llmAcquireKvCache = null;
 
     /**
      * GenAIRpcRequest llmCreate.
@@ -271,12 +280,12 @@ $root.GenAIRpcRequest = (function() {
 
     /**
      * GenAIRpcRequest request.
-     * @member {"llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize"|undefined} request
+     * @member {"llmAcquireKvCache"|"llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize"|undefined} request
      * @memberof GenAIRpcRequest
      * @instance
      */
     Object.defineProperty(GenAIRpcRequest.prototype, "request", {
-        get: $util.oneOfGetter($oneOfFields = ["llmCreate", "llmGetGeneratorParams", "llmGeneratorCreate", "llmGeneratorWrite", "llmGeneratorGenerate", "llmGeneratorRead", "llmGeneratorAbort", "llmGeneratorRelease", "llmTokenize", "llmGetContext", "llmSetContext", "llmClearContext", "llmSetEndOfGenerationSequence", "llmGetEndOfGenerationSequence", "llmRelease", "llmSetStopTokens", "llmGetStopTokens", "llmGetContextUsageSize", "llmGetMaxContextCapacity", "vlmCreate", "vlmGeneratorGenerate", "genaiCheckHefExists", "speech2textCreate", "speech2textGenerate", "speech2textRelease", "speech2textTokenize"]),
+        get: $util.oneOfGetter($oneOfFields = ["llmAcquireKvCache", "llmCreate", "llmGetGeneratorParams", "llmGeneratorCreate", "llmGeneratorWrite", "llmGeneratorGenerate", "llmGeneratorRead", "llmGeneratorAbort", "llmGeneratorRelease", "llmTokenize", "llmGetContext", "llmSetContext", "llmClearContext", "llmSetEndOfGenerationSequence", "llmGetEndOfGenerationSequence", "llmRelease", "llmSetStopTokens", "llmGetStopTokens", "llmGetContextUsageSize", "llmGetMaxContextCapacity", "vlmCreate", "vlmGeneratorGenerate", "genaiCheckHefExists", "speech2textCreate", "speech2textGenerate", "speech2textRelease", "speech2textTokenize"]),
         set: $util.oneOfSetter($oneOfFields)
     });
 
@@ -356,6 +365,8 @@ $root.GenAIRpcRequest = (function() {
             $root.Speech2Text_Release_Request.encode(message.speech2textRelease, writer.uint32(/* id 25, wireType 2 =*/202).fork()).ldelim();
         if (message.speech2textTokenize != null && Object.hasOwnProperty.call(message, "speech2textTokenize"))
             $root.Speech2Text_Tokenize_Request.encode(message.speech2textTokenize, writer.uint32(/* id 26, wireType 2 =*/210).fork()).ldelim();
+        if (message.llmAcquireKvCache != null && Object.hasOwnProperty.call(message, "llmAcquireKvCache"))
+            $root.LLM_Acquire_KV_Cache_Request.encode(message.llmAcquireKvCache, writer.uint32(/* id 27, wireType 2 =*/218).fork()).ldelim();
         return writer;
     };
 
@@ -392,6 +403,10 @@ $root.GenAIRpcRequest = (function() {
             if (tag === error)
                 break;
             switch (tag >>> 3) {
+            case 27: {
+                    message.llmAcquireKvCache = $root.LLM_Acquire_KV_Cache_Request.decode(reader, reader.uint32());
+                    break;
+                }
             case 1: {
                     message.llmCreate = $root.LLM_Create_Request.decode(reader, reader.uint32());
                     break;
@@ -532,7 +547,17 @@ $root.GenAIRpcRequest = (function() {
         if (typeof message !== "object" || message === null)
             return "object expected";
         var properties = {};
+        if (message.llmAcquireKvCache != null && message.hasOwnProperty("llmAcquireKvCache")) {
+            properties.request = 1;
+            {
+                var error = $root.LLM_Acquire_KV_Cache_Request.verify(message.llmAcquireKvCache);
+                if (error)
+                    return "llmAcquireKvCache." + error;
+            }
+        }
         if (message.llmCreate != null && message.hasOwnProperty("llmCreate")) {
+            if (properties.request === 1)
+                return "request: multiple values";
             properties.request = 1;
             {
                 var error = $root.LLM_Create_Request.verify(message.llmCreate);
@@ -805,6 +830,11 @@ $root.GenAIRpcRequest = (function() {
         if (object instanceof $root.GenAIRpcRequest)
             return object;
         var message = new $root.GenAIRpcRequest();
+        if (object.llmAcquireKvCache != null) {
+            if (typeof object.llmAcquireKvCache !== "object")
+                throw TypeError(".GenAIRpcRequest.llmAcquireKvCache: object expected");
+            message.llmAcquireKvCache = $root.LLM_Acquire_KV_Cache_Request.fromObject(object.llmAcquireKvCache);
+        }
         if (object.llmCreate != null) {
             if (typeof object.llmCreate !== "object")
                 throw TypeError(".GenAIRpcRequest.llmCreate: object expected");
@@ -1081,6 +1111,11 @@ $root.GenAIRpcRequest = (function() {
             if (options.oneofs)
                 object.request = "speech2textTokenize";
         }
+        if (message.llmAcquireKvCache != null && message.hasOwnProperty("llmAcquireKvCache")) {
+            object.llmAcquireKvCache = $root.LLM_Acquire_KV_Cache_Request.toObject(message.llmAcquireKvCache, options);
+            if (options.oneofs)
+                object.request = "llmAcquireKvCache";
+        }
         return object;
     };
 
@@ -1119,6 +1154,7 @@ $root.GenAIRpcReply = (function() {
      * Properties of a GenAIRpcReply.
      * @exports IGenAIRpcReply
      * @interface IGenAIRpcReply
+     * @property {ILLM_Acquire_KV_Cache_Reply|null} [llmAcquireKvCache] GenAIRpcReply llmAcquireKvCache
      * @property {ILLM_Create_Reply|null} [llmCreate] GenAIRpcReply llmCreate
      * @property {ILLM_Get_Generator_Params_Reply|null} [llmGetGeneratorParams] GenAIRpcReply llmGetGeneratorParams
      * @property {ILLM_Generator_Create_Reply|null} [llmGeneratorCreate] GenAIRpcReply llmGeneratorCreate
@@ -1161,6 +1197,14 @@ $root.GenAIRpcReply = (function() {
                 if (properties[keys[i]] != null)
                     this[keys[i]] = properties[keys[i]];
     }
+
+    /**
+     * GenAIRpcReply llmAcquireKvCache.
+     * @member {ILLM_Acquire_KV_Cache_Reply|null|undefined} llmAcquireKvCache
+     * @memberof GenAIRpcReply
+     * @instance
+     */
+    GenAIRpcReply.prototype.llmAcquireKvCache = null;
 
     /**
      * GenAIRpcReply llmCreate.
@@ -1375,12 +1419,12 @@ $root.GenAIRpcReply = (function() {
 
     /**
      * GenAIRpcReply reply.
-     * @member {"llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize"|undefined} reply
+     * @member {"llmAcquireKvCache"|"llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize"|undefined} reply
      * @memberof GenAIRpcReply
      * @instance
      */
     Object.defineProperty(GenAIRpcReply.prototype, "reply", {
-        get: $util.oneOfGetter($oneOfFields = ["llmCreate", "llmGetGeneratorParams", "llmGeneratorCreate", "llmGeneratorWrite", "llmGeneratorGenerate", "llmGeneratorRead", "llmGeneratorAbort", "llmGeneratorRelease", "llmTokenize", "llmGetContext", "llmSetContext", "llmClearContext", "llmSetEndOfGenerationSequence", "llmGetEndOfGenerationSequence", "llmRelease", "llmSetStopTokens", "llmGetStopTokens", "llmGetContextUsageSize", "llmGetMaxContextCapacity", "vlmCreate", "vlmGeneratorGenerate", "genaiCheckHefExists", "speech2textCreate", "speech2textGenerate", "speech2textRelease", "speech2textTokenize"]),
+        get: $util.oneOfGetter($oneOfFields = ["llmAcquireKvCache", "llmCreate", "llmGetGeneratorParams", "llmGeneratorCreate", "llmGeneratorWrite", "llmGeneratorGenerate", "llmGeneratorRead", "llmGeneratorAbort", "llmGeneratorRelease", "llmTokenize", "llmGetContext", "llmSetContext", "llmClearContext", "llmSetEndOfGenerationSequence", "llmGetEndOfGenerationSequence", "llmRelease", "llmSetStopTokens", "llmGetStopTokens", "llmGetContextUsageSize", "llmGetMaxContextCapacity", "vlmCreate", "vlmGeneratorGenerate", "genaiCheckHefExists", "speech2textCreate", "speech2textGenerate", "speech2textRelease", "speech2textTokenize"]),
         set: $util.oneOfSetter($oneOfFields)
     });
 
@@ -1460,6 +1504,8 @@ $root.GenAIRpcReply = (function() {
             $root.Speech2Text_Release_Reply.encode(message.speech2textRelease, writer.uint32(/* id 25, wireType 2 =*/202).fork()).ldelim();
         if (message.speech2textTokenize != null && Object.hasOwnProperty.call(message, "speech2textTokenize"))
             $root.Speech2Text_Tokenize_Reply.encode(message.speech2textTokenize, writer.uint32(/* id 26, wireType 2 =*/210).fork()).ldelim();
+        if (message.llmAcquireKvCache != null && Object.hasOwnProperty.call(message, "llmAcquireKvCache"))
+            $root.LLM_Acquire_KV_Cache_Reply.encode(message.llmAcquireKvCache, writer.uint32(/* id 27, wireType 2 =*/218).fork()).ldelim();
         return writer;
     };
 
@@ -1496,6 +1542,10 @@ $root.GenAIRpcReply = (function() {
             if (tag === error)
                 break;
             switch (tag >>> 3) {
+            case 27: {
+                    message.llmAcquireKvCache = $root.LLM_Acquire_KV_Cache_Reply.decode(reader, reader.uint32());
+                    break;
+                }
             case 1: {
                     message.llmCreate = $root.LLM_Create_Reply.decode(reader, reader.uint32());
                     break;
@@ -1636,7 +1686,17 @@ $root.GenAIRpcReply = (function() {
         if (typeof message !== "object" || message === null)
             return "object expected";
         var properties = {};
+        if (message.llmAcquireKvCache != null && message.hasOwnProperty("llmAcquireKvCache")) {
+            properties.reply = 1;
+            {
+                var error = $root.LLM_Acquire_KV_Cache_Reply.verify(message.llmAcquireKvCache);
+                if (error)
+                    return "llmAcquireKvCache." + error;
+            }
+        }
         if (message.llmCreate != null && message.hasOwnProperty("llmCreate")) {
+            if (properties.reply === 1)
+                return "reply: multiple values";
             properties.reply = 1;
             {
                 var error = $root.LLM_Create_Reply.verify(message.llmCreate);
@@ -1909,6 +1969,11 @@ $root.GenAIRpcReply = (function() {
         if (object instanceof $root.GenAIRpcReply)
             return object;
         var message = new $root.GenAIRpcReply();
+        if (object.llmAcquireKvCache != null) {
+            if (typeof object.llmAcquireKvCache !== "object")
+                throw TypeError(".GenAIRpcReply.llmAcquireKvCache: object expected");
+            message.llmAcquireKvCache = $root.LLM_Acquire_KV_Cache_Reply.fromObject(object.llmAcquireKvCache);
+        }
         if (object.llmCreate != null) {
             if (typeof object.llmCreate !== "object")
                 throw TypeError(".GenAIRpcReply.llmCreate: object expected");
@@ -2184,6 +2249,11 @@ $root.GenAIRpcReply = (function() {
             object.speech2textTokenize = $root.Speech2Text_Tokenize_Reply.toObject(message.speech2textTokenize, options);
             if (options.oneofs)
                 object.reply = "speech2textTokenize";
+        }
+        if (message.llmAcquireKvCache != null && message.hasOwnProperty("llmAcquireKvCache")) {
+            object.llmAcquireKvCache = $root.LLM_Acquire_KV_Cache_Reply.toObject(message.llmAcquireKvCache, options);
+            if (options.oneofs)
+                object.reply = "llmAcquireKvCache";
         }
         return object;
     };
@@ -5859,7 +5929,6 @@ $root.LLM_Generator_Read_Request = (function() {
      * Properties of a LLM_Generator_Read_Request.
      * @exports ILLM_Generator_Read_Request
      * @interface ILLM_Generator_Read_Request
-     * @property {number|null} [timeoutMs] LLM_Generator_Read_Request timeoutMs
      * @property {ITextGenerationInput|null} [generationInput] LLM_Generator_Read_Request generationInput
      */
 
@@ -5877,14 +5946,6 @@ $root.LLM_Generator_Read_Request = (function() {
                 if (properties[keys[i]] != null)
                     this[keys[i]] = properties[keys[i]];
     }
-
-    /**
-     * LLM_Generator_Read_Request timeoutMs.
-     * @member {number} timeoutMs
-     * @memberof LLM_Generator_Read_Request
-     * @instance
-     */
-    LLM_Generator_Read_Request.prototype.timeoutMs = 0;
 
     /**
      * LLM_Generator_Read_Request generationInput.
@@ -5918,10 +5979,8 @@ $root.LLM_Generator_Read_Request = (function() {
     LLM_Generator_Read_Request.encode = function encode(message, writer) {
         if (!writer)
             writer = $Writer.create();
-        if (message.timeoutMs != null && Object.hasOwnProperty.call(message, "timeoutMs"))
-            writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.timeoutMs);
         if (message.generationInput != null && Object.hasOwnProperty.call(message, "generationInput"))
-            $root.TextGenerationInput.encode(message.generationInput, writer.uint32(/* id 2, wireType 2 =*/18).fork()).ldelim();
+            $root.TextGenerationInput.encode(message.generationInput, writer.uint32(/* id 1, wireType 2 =*/10).fork()).ldelim();
         return writer;
     };
 
@@ -5959,10 +6018,6 @@ $root.LLM_Generator_Read_Request = (function() {
                 break;
             switch (tag >>> 3) {
             case 1: {
-                    message.timeoutMs = reader.uint32();
-                    break;
-                }
-            case 2: {
                     message.generationInput = $root.TextGenerationInput.decode(reader, reader.uint32());
                     break;
                 }
@@ -6001,9 +6056,6 @@ $root.LLM_Generator_Read_Request = (function() {
     LLM_Generator_Read_Request.verify = function verify(message) {
         if (typeof message !== "object" || message === null)
             return "object expected";
-        if (message.timeoutMs != null && message.hasOwnProperty("timeoutMs"))
-            if (!$util.isInteger(message.timeoutMs))
-                return "timeoutMs: integer expected";
         if (message.generationInput != null && message.hasOwnProperty("generationInput")) {
             var error = $root.TextGenerationInput.verify(message.generationInput);
             if (error)
@@ -6024,8 +6076,6 @@ $root.LLM_Generator_Read_Request = (function() {
         if (object instanceof $root.LLM_Generator_Read_Request)
             return object;
         var message = new $root.LLM_Generator_Read_Request();
-        if (object.timeoutMs != null)
-            message.timeoutMs = object.timeoutMs >>> 0;
         if (object.generationInput != null) {
             if (typeof object.generationInput !== "object")
                 throw TypeError(".LLM_Generator_Read_Request.generationInput: object expected");
@@ -6047,12 +6097,8 @@ $root.LLM_Generator_Read_Request = (function() {
         if (!options)
             options = {};
         var object = {};
-        if (options.defaults) {
-            object.timeoutMs = 0;
+        if (options.defaults)
             object.generationInput = null;
-        }
-        if (message.timeoutMs != null && message.hasOwnProperty("timeoutMs"))
-            object.timeoutMs = message.timeoutMs;
         if (message.generationInput != null && message.hasOwnProperty("generationInput"))
             object.generationInput = $root.TextGenerationInput.toObject(message.generationInput, options);
         return object;
@@ -13144,6 +13190,7 @@ $root.VLM_Generator_Generate_Request = (function() {
      * @interface IVLM_Generator_Generate_Request
      * @property {number|null} [numberOfFrames] VLM_Generator_Generate_Request numberOfFrames
      * @property {Array.<number>|null} [videoFramesCountPerVideo] VLM_Generator_Generate_Request videoFramesCountPerVideo
+     * @property {boolean|null} [rawEmbeddings] VLM_Generator_Generate_Request rawEmbeddings
      */
 
     /**
@@ -13179,6 +13226,14 @@ $root.VLM_Generator_Generate_Request = (function() {
     VLM_Generator_Generate_Request.prototype.videoFramesCountPerVideo = $util.emptyArray;
 
     /**
+     * VLM_Generator_Generate_Request rawEmbeddings.
+     * @member {boolean} rawEmbeddings
+     * @memberof VLM_Generator_Generate_Request
+     * @instance
+     */
+    VLM_Generator_Generate_Request.prototype.rawEmbeddings = false;
+
+    /**
      * Creates a new VLM_Generator_Generate_Request instance using the specified properties.
      * @function create
      * @memberof VLM_Generator_Generate_Request
@@ -13210,6 +13265,8 @@ $root.VLM_Generator_Generate_Request = (function() {
                 writer.uint32(message.videoFramesCountPerVideo[i]);
             writer.ldelim();
         }
+        if (message.rawEmbeddings != null && Object.hasOwnProperty.call(message, "rawEmbeddings"))
+            writer.uint32(/* id 4, wireType 0 =*/32).bool(message.rawEmbeddings);
         return writer;
     };
 
@@ -13261,6 +13318,10 @@ $root.VLM_Generator_Generate_Request = (function() {
                         message.videoFramesCountPerVideo.push(reader.uint32());
                     break;
                 }
+            case 4: {
+                    message.rawEmbeddings = reader.bool();
+                    break;
+                }
             default:
                 reader.skipType(tag & 7);
                 break;
@@ -13306,6 +13367,9 @@ $root.VLM_Generator_Generate_Request = (function() {
                 if (!$util.isInteger(message.videoFramesCountPerVideo[i]))
                     return "videoFramesCountPerVideo: integer[] expected";
         }
+        if (message.rawEmbeddings != null && message.hasOwnProperty("rawEmbeddings"))
+            if (typeof message.rawEmbeddings !== "boolean")
+                return "rawEmbeddings: boolean expected";
         return null;
     };
 
@@ -13330,6 +13394,8 @@ $root.VLM_Generator_Generate_Request = (function() {
             for (var i = 0; i < object.videoFramesCountPerVideo.length; ++i)
                 message.videoFramesCountPerVideo[i] = object.videoFramesCountPerVideo[i] >>> 0;
         }
+        if (object.rawEmbeddings != null)
+            message.rawEmbeddings = Boolean(object.rawEmbeddings);
         return message;
     };
 
@@ -13348,8 +13414,10 @@ $root.VLM_Generator_Generate_Request = (function() {
         var object = {};
         if (options.arrays || options.defaults)
             object.videoFramesCountPerVideo = [];
-        if (options.defaults)
+        if (options.defaults) {
             object.numberOfFrames = 0;
+            object.rawEmbeddings = false;
+        }
         if (message.numberOfFrames != null && message.hasOwnProperty("numberOfFrames"))
             object.numberOfFrames = message.numberOfFrames;
         if (message.videoFramesCountPerVideo && message.videoFramesCountPerVideo.length) {
@@ -13357,6 +13425,8 @@ $root.VLM_Generator_Generate_Request = (function() {
             for (var j = 0; j < message.videoFramesCountPerVideo.length; ++j)
                 object.videoFramesCountPerVideo[j] = message.videoFramesCountPerVideo[j];
         }
+        if (message.rawEmbeddings != null && message.hasOwnProperty("rawEmbeddings"))
+            object.rawEmbeddings = message.rawEmbeddings;
         return object;
     };
 
@@ -16293,6 +16363,388 @@ $root.Speech2Text_Tokenize_Reply = (function() {
     };
 
     return Speech2Text_Tokenize_Reply;
+})();
+
+$root.LLM_Acquire_KV_Cache_Request = (function() {
+
+    /**
+     * Properties of a LLM_Acquire_KV_Cache_Request.
+     * @exports ILLM_Acquire_KV_Cache_Request
+     * @interface ILLM_Acquire_KV_Cache_Request
+     */
+
+    /**
+     * Constructs a new LLM_Acquire_KV_Cache_Request.
+     * @exports LLM_Acquire_KV_Cache_Request
+     * @classdesc Represents a LLM_Acquire_KV_Cache_Request.
+     * @implements ILLM_Acquire_KV_Cache_Request
+     * @constructor
+     * @param {ILLM_Acquire_KV_Cache_Request=} [properties] Properties to set
+     */
+    function LLM_Acquire_KV_Cache_Request(properties) {
+        if (properties)
+            for (var keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                if (properties[keys[i]] != null)
+                    this[keys[i]] = properties[keys[i]];
+    }
+
+    /**
+     * Creates a new LLM_Acquire_KV_Cache_Request instance using the specified properties.
+     * @function create
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {ILLM_Acquire_KV_Cache_Request=} [properties] Properties to set
+     * @returns {LLM_Acquire_KV_Cache_Request} LLM_Acquire_KV_Cache_Request instance
+     */
+    LLM_Acquire_KV_Cache_Request.create = function create(properties) {
+        return new LLM_Acquire_KV_Cache_Request(properties);
+    };
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Request message. Does not implicitly {@link LLM_Acquire_KV_Cache_Request.verify|verify} messages.
+     * @function encode
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {ILLM_Acquire_KV_Cache_Request} message LLM_Acquire_KV_Cache_Request message or plain object to encode
+     * @param {$protobuf.Writer} [writer] Writer to encode to
+     * @returns {$protobuf.Writer} Writer
+     */
+    LLM_Acquire_KV_Cache_Request.encode = function encode(message, writer) {
+        if (!writer)
+            writer = $Writer.create();
+        return writer;
+    };
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Request message, length delimited. Does not implicitly {@link LLM_Acquire_KV_Cache_Request.verify|verify} messages.
+     * @function encodeDelimited
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {ILLM_Acquire_KV_Cache_Request} message LLM_Acquire_KV_Cache_Request message or plain object to encode
+     * @param {$protobuf.Writer} [writer] Writer to encode to
+     * @returns {$protobuf.Writer} Writer
+     */
+    LLM_Acquire_KV_Cache_Request.encodeDelimited = function encodeDelimited(message, writer) {
+        return this.encode(message, writer).ldelim();
+    };
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Request message from the specified reader or buffer.
+     * @function decode
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+     * @param {number} [length] Message length if known beforehand
+     * @returns {LLM_Acquire_KV_Cache_Request} LLM_Acquire_KV_Cache_Request
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    LLM_Acquire_KV_Cache_Request.decode = function decode(reader, length, error) {
+        if (!(reader instanceof $Reader))
+            reader = $Reader.create(reader);
+        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.LLM_Acquire_KV_Cache_Request();
+        while (reader.pos < end) {
+            var tag = reader.uint32();
+            if (tag === error)
+                break;
+            switch (tag >>> 3) {
+            default:
+                reader.skipType(tag & 7);
+                break;
+            }
+        }
+        return message;
+    };
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Request message from the specified reader or buffer, length delimited.
+     * @function decodeDelimited
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+     * @returns {LLM_Acquire_KV_Cache_Request} LLM_Acquire_KV_Cache_Request
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    LLM_Acquire_KV_Cache_Request.decodeDelimited = function decodeDelimited(reader) {
+        if (!(reader instanceof $Reader))
+            reader = new $Reader(reader);
+        return this.decode(reader, reader.uint32());
+    };
+
+    /**
+     * Verifies a LLM_Acquire_KV_Cache_Request message.
+     * @function verify
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {Object.<string,*>} message Plain object to verify
+     * @returns {string|null} `null` if valid, otherwise the reason why it is not
+     */
+    LLM_Acquire_KV_Cache_Request.verify = function verify(message) {
+        if (typeof message !== "object" || message === null)
+            return "object expected";
+        return null;
+    };
+
+    /**
+     * Creates a LLM_Acquire_KV_Cache_Request message from a plain object. Also converts values to their respective internal types.
+     * @function fromObject
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {Object.<string,*>} object Plain object
+     * @returns {LLM_Acquire_KV_Cache_Request} LLM_Acquire_KV_Cache_Request
+     */
+    LLM_Acquire_KV_Cache_Request.fromObject = function fromObject(object) {
+        if (object instanceof $root.LLM_Acquire_KV_Cache_Request)
+            return object;
+        return new $root.LLM_Acquire_KV_Cache_Request();
+    };
+
+    /**
+     * Creates a plain object from a LLM_Acquire_KV_Cache_Request message. Also converts values to other types if specified.
+     * @function toObject
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {LLM_Acquire_KV_Cache_Request} message LLM_Acquire_KV_Cache_Request
+     * @param {$protobuf.IConversionOptions} [options] Conversion options
+     * @returns {Object.<string,*>} Plain object
+     */
+    LLM_Acquire_KV_Cache_Request.toObject = function toObject() {
+        return {};
+    };
+
+    /**
+     * Converts this LLM_Acquire_KV_Cache_Request to JSON.
+     * @function toJSON
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @instance
+     * @returns {Object.<string,*>} JSON object
+     */
+    LLM_Acquire_KV_Cache_Request.prototype.toJSON = function toJSON() {
+        return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+    };
+
+    /**
+     * Gets the default type url for LLM_Acquire_KV_Cache_Request
+     * @function getTypeUrl
+     * @memberof LLM_Acquire_KV_Cache_Request
+     * @static
+     * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+     * @returns {string} The default type url
+     */
+    LLM_Acquire_KV_Cache_Request.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+        if (typeUrlPrefix === undefined) {
+            typeUrlPrefix = "type.googleapis.com";
+        }
+        return typeUrlPrefix + "/LLM_Acquire_KV_Cache_Request";
+    };
+
+    return LLM_Acquire_KV_Cache_Request;
+})();
+
+$root.LLM_Acquire_KV_Cache_Reply = (function() {
+
+    /**
+     * Properties of a LLM_Acquire_KV_Cache_Reply.
+     * @exports ILLM_Acquire_KV_Cache_Reply
+     * @interface ILLM_Acquire_KV_Cache_Reply
+     * @property {number|null} [status] LLM_Acquire_KV_Cache_Reply status
+     */
+
+    /**
+     * Constructs a new LLM_Acquire_KV_Cache_Reply.
+     * @exports LLM_Acquire_KV_Cache_Reply
+     * @classdesc Represents a LLM_Acquire_KV_Cache_Reply.
+     * @implements ILLM_Acquire_KV_Cache_Reply
+     * @constructor
+     * @param {ILLM_Acquire_KV_Cache_Reply=} [properties] Properties to set
+     */
+    function LLM_Acquire_KV_Cache_Reply(properties) {
+        if (properties)
+            for (var keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                if (properties[keys[i]] != null)
+                    this[keys[i]] = properties[keys[i]];
+    }
+
+    /**
+     * LLM_Acquire_KV_Cache_Reply status.
+     * @member {number} status
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @instance
+     */
+    LLM_Acquire_KV_Cache_Reply.prototype.status = 0;
+
+    /**
+     * Creates a new LLM_Acquire_KV_Cache_Reply instance using the specified properties.
+     * @function create
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {ILLM_Acquire_KV_Cache_Reply=} [properties] Properties to set
+     * @returns {LLM_Acquire_KV_Cache_Reply} LLM_Acquire_KV_Cache_Reply instance
+     */
+    LLM_Acquire_KV_Cache_Reply.create = function create(properties) {
+        return new LLM_Acquire_KV_Cache_Reply(properties);
+    };
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Reply message. Does not implicitly {@link LLM_Acquire_KV_Cache_Reply.verify|verify} messages.
+     * @function encode
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {ILLM_Acquire_KV_Cache_Reply} message LLM_Acquire_KV_Cache_Reply message or plain object to encode
+     * @param {$protobuf.Writer} [writer] Writer to encode to
+     * @returns {$protobuf.Writer} Writer
+     */
+    LLM_Acquire_KV_Cache_Reply.encode = function encode(message, writer) {
+        if (!writer)
+            writer = $Writer.create();
+        if (message.status != null && Object.hasOwnProperty.call(message, "status"))
+            writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.status);
+        return writer;
+    };
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Reply message, length delimited. Does not implicitly {@link LLM_Acquire_KV_Cache_Reply.verify|verify} messages.
+     * @function encodeDelimited
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {ILLM_Acquire_KV_Cache_Reply} message LLM_Acquire_KV_Cache_Reply message or plain object to encode
+     * @param {$protobuf.Writer} [writer] Writer to encode to
+     * @returns {$protobuf.Writer} Writer
+     */
+    LLM_Acquire_KV_Cache_Reply.encodeDelimited = function encodeDelimited(message, writer) {
+        return this.encode(message, writer).ldelim();
+    };
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Reply message from the specified reader or buffer.
+     * @function decode
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+     * @param {number} [length] Message length if known beforehand
+     * @returns {LLM_Acquire_KV_Cache_Reply} LLM_Acquire_KV_Cache_Reply
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    LLM_Acquire_KV_Cache_Reply.decode = function decode(reader, length, error) {
+        if (!(reader instanceof $Reader))
+            reader = $Reader.create(reader);
+        var end = length === undefined ? reader.len : reader.pos + length, message = new $root.LLM_Acquire_KV_Cache_Reply();
+        while (reader.pos < end) {
+            var tag = reader.uint32();
+            if (tag === error)
+                break;
+            switch (tag >>> 3) {
+            case 1: {
+                    message.status = reader.uint32();
+                    break;
+                }
+            default:
+                reader.skipType(tag & 7);
+                break;
+            }
+        }
+        return message;
+    };
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Reply message from the specified reader or buffer, length delimited.
+     * @function decodeDelimited
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+     * @returns {LLM_Acquire_KV_Cache_Reply} LLM_Acquire_KV_Cache_Reply
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    LLM_Acquire_KV_Cache_Reply.decodeDelimited = function decodeDelimited(reader) {
+        if (!(reader instanceof $Reader))
+            reader = new $Reader(reader);
+        return this.decode(reader, reader.uint32());
+    };
+
+    /**
+     * Verifies a LLM_Acquire_KV_Cache_Reply message.
+     * @function verify
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {Object.<string,*>} message Plain object to verify
+     * @returns {string|null} `null` if valid, otherwise the reason why it is not
+     */
+    LLM_Acquire_KV_Cache_Reply.verify = function verify(message) {
+        if (typeof message !== "object" || message === null)
+            return "object expected";
+        if (message.status != null && message.hasOwnProperty("status"))
+            if (!$util.isInteger(message.status))
+                return "status: integer expected";
+        return null;
+    };
+
+    /**
+     * Creates a LLM_Acquire_KV_Cache_Reply message from a plain object. Also converts values to their respective internal types.
+     * @function fromObject
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {Object.<string,*>} object Plain object
+     * @returns {LLM_Acquire_KV_Cache_Reply} LLM_Acquire_KV_Cache_Reply
+     */
+    LLM_Acquire_KV_Cache_Reply.fromObject = function fromObject(object) {
+        if (object instanceof $root.LLM_Acquire_KV_Cache_Reply)
+            return object;
+        var message = new $root.LLM_Acquire_KV_Cache_Reply();
+        if (object.status != null)
+            message.status = object.status >>> 0;
+        return message;
+    };
+
+    /**
+     * Creates a plain object from a LLM_Acquire_KV_Cache_Reply message. Also converts values to other types if specified.
+     * @function toObject
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {LLM_Acquire_KV_Cache_Reply} message LLM_Acquire_KV_Cache_Reply
+     * @param {$protobuf.IConversionOptions} [options] Conversion options
+     * @returns {Object.<string,*>} Plain object
+     */
+    LLM_Acquire_KV_Cache_Reply.toObject = function toObject(message, options) {
+        if (!options)
+            options = {};
+        var object = {};
+        if (options.defaults)
+            object.status = 0;
+        if (message.status != null && message.hasOwnProperty("status"))
+            object.status = message.status;
+        return object;
+    };
+
+    /**
+     * Converts this LLM_Acquire_KV_Cache_Reply to JSON.
+     * @function toJSON
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @instance
+     * @returns {Object.<string,*>} JSON object
+     */
+    LLM_Acquire_KV_Cache_Reply.prototype.toJSON = function toJSON() {
+        return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+    };
+
+    /**
+     * Gets the default type url for LLM_Acquire_KV_Cache_Reply
+     * @function getTypeUrl
+     * @memberof LLM_Acquire_KV_Cache_Reply
+     * @static
+     * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+     * @returns {string} The default type url
+     */
+    LLM_Acquire_KV_Cache_Reply.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+        if (typeUrlPrefix === undefined) {
+            typeUrlPrefix = "type.googleapis.com";
+        }
+        return typeUrlPrefix + "/LLM_Acquire_KV_Cache_Reply";
+    };
+
+    return LLM_Acquire_KV_Cache_Reply;
 })();
 
 module.exports = $root;

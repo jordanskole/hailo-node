@@ -3,6 +3,9 @@ import Long = require("long");
 /** Properties of a GenAIRpcRequest. */
 export interface IGenAIRpcRequest {
 
+    /** GenAIRpcRequest llmAcquireKvCache */
+    llmAcquireKvCache?: (ILLM_Acquire_KV_Cache_Request|null);
+
     /** GenAIRpcRequest llmCreate */
     llmCreate?: (ILLM_Create_Request|null);
 
@@ -91,6 +94,9 @@ export class GenAIRpcRequest implements IGenAIRpcRequest {
      */
     constructor(properties?: IGenAIRpcRequest);
 
+    /** GenAIRpcRequest llmAcquireKvCache. */
+    public llmAcquireKvCache?: (ILLM_Acquire_KV_Cache_Request|null);
+
     /** GenAIRpcRequest llmCreate. */
     public llmCreate?: (ILLM_Create_Request|null);
 
@@ -170,7 +176,7 @@ export class GenAIRpcRequest implements IGenAIRpcRequest {
     public speech2textTokenize?: (ISpeech2Text_Tokenize_Request|null);
 
     /** GenAIRpcRequest request. */
-    public request?: ("llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize");
+    public request?: ("llmAcquireKvCache"|"llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize");
 
     /**
      * Creates a new GenAIRpcRequest instance using the specified properties.
@@ -252,6 +258,9 @@ export class GenAIRpcRequest implements IGenAIRpcRequest {
 
 /** Properties of a GenAIRpcReply. */
 export interface IGenAIRpcReply {
+
+    /** GenAIRpcReply llmAcquireKvCache */
+    llmAcquireKvCache?: (ILLM_Acquire_KV_Cache_Reply|null);
 
     /** GenAIRpcReply llmCreate */
     llmCreate?: (ILLM_Create_Reply|null);
@@ -341,6 +350,9 @@ export class GenAIRpcReply implements IGenAIRpcReply {
      */
     constructor(properties?: IGenAIRpcReply);
 
+    /** GenAIRpcReply llmAcquireKvCache. */
+    public llmAcquireKvCache?: (ILLM_Acquire_KV_Cache_Reply|null);
+
     /** GenAIRpcReply llmCreate. */
     public llmCreate?: (ILLM_Create_Reply|null);
 
@@ -420,7 +432,7 @@ export class GenAIRpcReply implements IGenAIRpcReply {
     public speech2textTokenize?: (ISpeech2Text_Tokenize_Reply|null);
 
     /** GenAIRpcReply reply. */
-    public reply?: ("llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize");
+    public reply?: ("llmAcquireKvCache"|"llmCreate"|"llmGetGeneratorParams"|"llmGeneratorCreate"|"llmGeneratorWrite"|"llmGeneratorGenerate"|"llmGeneratorRead"|"llmGeneratorAbort"|"llmGeneratorRelease"|"llmTokenize"|"llmGetContext"|"llmSetContext"|"llmClearContext"|"llmSetEndOfGenerationSequence"|"llmGetEndOfGenerationSequence"|"llmRelease"|"llmSetStopTokens"|"llmGetStopTokens"|"llmGetContextUsageSize"|"llmGetMaxContextCapacity"|"vlmCreate"|"vlmGeneratorGenerate"|"genaiCheckHefExists"|"speech2textCreate"|"speech2textGenerate"|"speech2textRelease"|"speech2textTokenize");
 
     /**
      * Creates a new GenAIRpcReply instance using the specified properties.
@@ -2066,9 +2078,6 @@ export class TextGenerationOutput implements ITextGenerationOutput {
 /** Properties of a LLM_Generator_Read_Request. */
 export interface ILLM_Generator_Read_Request {
 
-    /** LLM_Generator_Read_Request timeoutMs */
-    timeoutMs?: (number|null);
-
     /** LLM_Generator_Read_Request generationInput */
     generationInput?: (ITextGenerationInput|null);
 }
@@ -2081,9 +2090,6 @@ export class LLM_Generator_Read_Request implements ILLM_Generator_Read_Request {
      * @param [properties] Properties to set
      */
     constructor(properties?: ILLM_Generator_Read_Request);
-
-    /** LLM_Generator_Read_Request timeoutMs. */
-    public timeoutMs: number;
 
     /** LLM_Generator_Read_Request generationInput. */
     public generationInput?: (ITextGenerationInput|null);
@@ -5362,6 +5368,9 @@ export interface IVLM_Generator_Generate_Request {
 
     /** VLM_Generator_Generate_Request videoFramesCountPerVideo */
     videoFramesCountPerVideo?: (number[]|null);
+
+    /** VLM_Generator_Generate_Request rawEmbeddings */
+    rawEmbeddings?: (boolean|null);
 }
 
 /** Represents a VLM_Generator_Generate_Request. */
@@ -5378,6 +5387,9 @@ export class VLM_Generator_Generate_Request implements IVLM_Generator_Generate_R
 
     /** VLM_Generator_Generate_Request videoFramesCountPerVideo. */
     public videoFramesCountPerVideo: number[];
+
+    /** VLM_Generator_Generate_Request rawEmbeddings. */
+    public rawEmbeddings: boolean;
 
     /**
      * Creates a new VLM_Generator_Generate_Request instance using the specified properties.
@@ -6760,6 +6772,194 @@ export class Speech2Text_Tokenize_Reply implements ISpeech2Text_Tokenize_Reply {
 
     /**
      * Gets the default type url for Speech2Text_Tokenize_Reply
+     * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+     * @returns The default type url
+     */
+    public static getTypeUrl(typeUrlPrefix?: string): string;
+}
+
+/** Properties of a LLM_Acquire_KV_Cache_Request. */
+export interface ILLM_Acquire_KV_Cache_Request {
+}
+
+/** Represents a LLM_Acquire_KV_Cache_Request. */
+export class LLM_Acquire_KV_Cache_Request implements ILLM_Acquire_KV_Cache_Request {
+
+    /**
+     * Constructs a new LLM_Acquire_KV_Cache_Request.
+     * @param [properties] Properties to set
+     */
+    constructor(properties?: ILLM_Acquire_KV_Cache_Request);
+
+    /**
+     * Creates a new LLM_Acquire_KV_Cache_Request instance using the specified properties.
+     * @param [properties] Properties to set
+     * @returns LLM_Acquire_KV_Cache_Request instance
+     */
+    public static create(properties?: ILLM_Acquire_KV_Cache_Request): LLM_Acquire_KV_Cache_Request;
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Request message. Does not implicitly {@link LLM_Acquire_KV_Cache_Request.verify|verify} messages.
+     * @param message LLM_Acquire_KV_Cache_Request message or plain object to encode
+     * @param [writer] Writer to encode to
+     * @returns Writer
+     */
+    public static encode(message: ILLM_Acquire_KV_Cache_Request, writer?: $protobuf.Writer): $protobuf.Writer;
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Request message, length delimited. Does not implicitly {@link LLM_Acquire_KV_Cache_Request.verify|verify} messages.
+     * @param message LLM_Acquire_KV_Cache_Request message or plain object to encode
+     * @param [writer] Writer to encode to
+     * @returns Writer
+     */
+    public static encodeDelimited(message: ILLM_Acquire_KV_Cache_Request, writer?: $protobuf.Writer): $protobuf.Writer;
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Request message from the specified reader or buffer.
+     * @param reader Reader or buffer to decode from
+     * @param [length] Message length if known beforehand
+     * @returns LLM_Acquire_KV_Cache_Request
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): LLM_Acquire_KV_Cache_Request;
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Request message from the specified reader or buffer, length delimited.
+     * @param reader Reader or buffer to decode from
+     * @returns LLM_Acquire_KV_Cache_Request
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): LLM_Acquire_KV_Cache_Request;
+
+    /**
+     * Verifies a LLM_Acquire_KV_Cache_Request message.
+     * @param message Plain object to verify
+     * @returns `null` if valid, otherwise the reason why it is not
+     */
+    public static verify(message: { [k: string]: any }): (string|null);
+
+    /**
+     * Creates a LLM_Acquire_KV_Cache_Request message from a plain object. Also converts values to their respective internal types.
+     * @param object Plain object
+     * @returns LLM_Acquire_KV_Cache_Request
+     */
+    public static fromObject(object: { [k: string]: any }): LLM_Acquire_KV_Cache_Request;
+
+    /**
+     * Creates a plain object from a LLM_Acquire_KV_Cache_Request message. Also converts values to other types if specified.
+     * @param message LLM_Acquire_KV_Cache_Request
+     * @param [options] Conversion options
+     * @returns Plain object
+     */
+    public static toObject(message: LLM_Acquire_KV_Cache_Request, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+    /**
+     * Converts this LLM_Acquire_KV_Cache_Request to JSON.
+     * @returns JSON object
+     */
+    public toJSON(): { [k: string]: any };
+
+    /**
+     * Gets the default type url for LLM_Acquire_KV_Cache_Request
+     * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+     * @returns The default type url
+     */
+    public static getTypeUrl(typeUrlPrefix?: string): string;
+}
+
+/** Properties of a LLM_Acquire_KV_Cache_Reply. */
+export interface ILLM_Acquire_KV_Cache_Reply {
+
+    /** LLM_Acquire_KV_Cache_Reply status */
+    status?: (number|null);
+}
+
+/** Represents a LLM_Acquire_KV_Cache_Reply. */
+export class LLM_Acquire_KV_Cache_Reply implements ILLM_Acquire_KV_Cache_Reply {
+
+    /**
+     * Constructs a new LLM_Acquire_KV_Cache_Reply.
+     * @param [properties] Properties to set
+     */
+    constructor(properties?: ILLM_Acquire_KV_Cache_Reply);
+
+    /** LLM_Acquire_KV_Cache_Reply status. */
+    public status: number;
+
+    /**
+     * Creates a new LLM_Acquire_KV_Cache_Reply instance using the specified properties.
+     * @param [properties] Properties to set
+     * @returns LLM_Acquire_KV_Cache_Reply instance
+     */
+    public static create(properties?: ILLM_Acquire_KV_Cache_Reply): LLM_Acquire_KV_Cache_Reply;
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Reply message. Does not implicitly {@link LLM_Acquire_KV_Cache_Reply.verify|verify} messages.
+     * @param message LLM_Acquire_KV_Cache_Reply message or plain object to encode
+     * @param [writer] Writer to encode to
+     * @returns Writer
+     */
+    public static encode(message: ILLM_Acquire_KV_Cache_Reply, writer?: $protobuf.Writer): $protobuf.Writer;
+
+    /**
+     * Encodes the specified LLM_Acquire_KV_Cache_Reply message, length delimited. Does not implicitly {@link LLM_Acquire_KV_Cache_Reply.verify|verify} messages.
+     * @param message LLM_Acquire_KV_Cache_Reply message or plain object to encode
+     * @param [writer] Writer to encode to
+     * @returns Writer
+     */
+    public static encodeDelimited(message: ILLM_Acquire_KV_Cache_Reply, writer?: $protobuf.Writer): $protobuf.Writer;
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Reply message from the specified reader or buffer.
+     * @param reader Reader or buffer to decode from
+     * @param [length] Message length if known beforehand
+     * @returns LLM_Acquire_KV_Cache_Reply
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): LLM_Acquire_KV_Cache_Reply;
+
+    /**
+     * Decodes a LLM_Acquire_KV_Cache_Reply message from the specified reader or buffer, length delimited.
+     * @param reader Reader or buffer to decode from
+     * @returns LLM_Acquire_KV_Cache_Reply
+     * @throws {Error} If the payload is not a reader or valid buffer
+     * @throws {$protobuf.util.ProtocolError} If required fields are missing
+     */
+    public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): LLM_Acquire_KV_Cache_Reply;
+
+    /**
+     * Verifies a LLM_Acquire_KV_Cache_Reply message.
+     * @param message Plain object to verify
+     * @returns `null` if valid, otherwise the reason why it is not
+     */
+    public static verify(message: { [k: string]: any }): (string|null);
+
+    /**
+     * Creates a LLM_Acquire_KV_Cache_Reply message from a plain object. Also converts values to their respective internal types.
+     * @param object Plain object
+     * @returns LLM_Acquire_KV_Cache_Reply
+     */
+    public static fromObject(object: { [k: string]: any }): LLM_Acquire_KV_Cache_Reply;
+
+    /**
+     * Creates a plain object from a LLM_Acquire_KV_Cache_Reply message. Also converts values to other types if specified.
+     * @param message LLM_Acquire_KV_Cache_Reply
+     * @param [options] Conversion options
+     * @returns Plain object
+     */
+    public static toObject(message: LLM_Acquire_KV_Cache_Reply, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+    /**
+     * Converts this LLM_Acquire_KV_Cache_Reply to JSON.
+     * @returns JSON object
+     */
+    public toJSON(): { [k: string]: any };
+
+    /**
+     * Gets the default type url for LLM_Acquire_KV_Cache_Reply
      * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
      * @returns The default type url
      */
