@@ -133,5 +133,58 @@ function check(name: string, cond: boolean, detail?: unknown): void {
   check("malformed JSON in tags: content kept", r.content.includes("<tool_call>"), r.content);
 }
 
+// --- Stray whitespace from BPE token sampling -------------------------------
+// Verbatim output from Qwen3-1.7B-Instruct on a Hailo-10H: it intermittently
+// picks the leading-space variant of a token inside a JSON string.
+
+{
+  const r = parseToolCalls(
+    '<tool_call>\n{"name": " get_weather", "arguments": {"location": "Paris"}}\n</tool_call>',
+  );
+  check("stray space: name trimmed", r.toolCalls[0]?.function.name === "get_weather",
+    r.toolCalls[0]?.function.name);
+}
+
+{
+  const r = parseToolCalls(
+    '<tool_call>\n{"name": "get_weather", "arguments": {" location": "Paris"}}\n</tool_call>',
+  );
+  check("stray space: argument key trimmed",
+    r.toolCalls[0]?.function.arguments.location === "Paris",
+    r.toolCalls[0]?.function.arguments);
+  check("stray space: untrimmed key gone",
+    !(" location" in (r.toolCalls[0]?.function.arguments ?? {})),
+    r.toolCalls[0]?.function.arguments);
+}
+
+{
+  // Values are data, not identifiers -- pass them through untouched.
+  const r = parseToolCalls(
+    '<tool_call>\n{"name": "book_table", "arguments": {"restaurant": " Le Comptoir", "party_size": 4}}\n</tool_call>',
+  );
+  check("stray space: value left alone",
+    r.toolCalls[0]?.function.arguments.restaurant === " Le Comptoir",
+    r.toolCalls[0]?.function.arguments);
+  check("stray space: other args intact",
+    r.toolCalls[0]?.function.arguments.party_size === 4,
+    r.toolCalls[0]?.function.arguments);
+}
+
+{
+  // A correct key must win over a whitespace-padded duplicate.
+  const r = parseToolCalls(
+    '<tool_call>\n{"name": "f", "arguments": {"x": 1, " x": 2}}\n</tool_call>',
+  );
+  check("stray space: correct key not clobbered",
+    r.toolCalls[0]?.function.arguments.x === 1,
+    r.toolCalls[0]?.function.arguments);
+}
+
+{
+  // Whitespace-only name is not a usable identifier.
+  const r = parseToolCalls('<tool_call>\n{"name": "   ", "arguments": {}}\n</tool_call>');
+  check("stray space: blank name rejected", r.toolCalls.length === 0, r.toolCalls);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

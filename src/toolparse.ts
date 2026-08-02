@@ -25,13 +25,34 @@ export interface ParsedResponse {
 }
 
 /** Accept the several shapes models produce and normalise to the Ollama one. */
+/**
+ * Strip whitespace from argument keys.
+ *
+ * See coerceToolCall for why. Only keys are touched -- values are data and are
+ * passed through byte for byte.
+ */
+function trimArgumentKeys(args: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(args)) {
+    const trimmed = key.trim();
+    // Don't let a trimmed key clobber one that was already correct.
+    out[trimmed in out ? key : trimmed] = value;
+  }
+  return out;
+}
+
 function coerceToolCall(raw: unknown): ToolCall | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
   const fn = (obj.function ?? {}) as Record<string, unknown>;
 
-  const name = (obj.name ?? fn.name) as unknown;
-  if (typeof name !== "string" || name.length === 0) return null;
+  const rawName = (obj.name ?? fn.name) as unknown;
+  if (typeof rawName !== "string") return null;
+  // Small quantized models sometimes sample the leading-space variant of a BPE
+  // token inside a JSON string, yielding `" get_weather"`. A name is a lookup
+  // key, so a stray space there means the client cannot find the tool at all.
+  const name = rawName.trim();
+  if (name.length === 0) return null;
 
   let args: unknown = obj.arguments ?? obj.parameters ?? fn.arguments;
   if (typeof args === "string") {
@@ -44,7 +65,12 @@ function coerceToolCall(raw: unknown): ToolCall | null {
   if (args === undefined || args === null) args = {};
   if (typeof args !== "object" || Array.isArray(args)) return null;
 
-  return { function: { name, arguments: args as Record<string, unknown> } };
+  return {
+    function: {
+      name,
+      arguments: trimArgumentKeys(args as Record<string, unknown>),
+    },
+  };
 }
 
 /**
