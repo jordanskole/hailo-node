@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+import { basename } from "node:path";
 import { Hono } from "hono";
 import { stream } from "hono/streaming";
 import {
@@ -33,6 +35,98 @@ interface GenerateRequest {
   system?: string;
   stream?: boolean;
   options?: Record<string, unknown>;
+}
+
+interface ModelDetails {
+  parent_model: string;
+  format: string;
+  family: string;
+  families: string[];
+  parameter_size: string;
+  quantization_level: string;
+}
+
+interface ModelMetadata {
+  details: ModelDetails;
+  /** Size of the HEF on disk, in bytes. 0 if it could not be stat'd. */
+  size: number;
+  /** HEF mtime as an ISO string, so it is stable across requests. */
+  modifiedAt: string;
+  architecture: string;
+}
+
+/**
+ * Describe the loaded model.
+ *
+ * The GenAI RPC does not report architecture or parameter count -- LLM_Create
+ * hands back a chat template and an embeddings width, nothing else -- so the
+ * only descriptive source available is the HEF filename, which Hailo names
+ * consistently (`Qwen3-1.7B-Instruct.hef`, `Qwen2.5-Coder-1.5B-Instruct.hef`,
+ * `DeepSeek-R1-Distill-Qwen-1.5B.hef`). Parse what that reliably encodes and
+ * leave anything else empty rather than inventing it: an empty field is
+ * obviously unknown, whereas a confidently wrong one is not.
+ *
+ * Size and mtime, by contrast, are read from the file itself and are exact.
+ * `digest` stays empty because hashing a multi-GB HEF per request, or even
+ * once at startup, costs more than the field is worth.
+ */
+function describeModel(hefPath: string): ModelMetadata {
+  const file = basename(hefPath).replace(/\.hef$/i, "");
+
+  // Leading vendor/version token: "Qwen3", "Qwen2.5", "DeepSeek".
+  const familyMatch = file.match(/^([A-Za-z]+[\d.]*)/);
+  const family = familyMatch ? familyMatch[1].toLowerCase() : "";
+
+  // Parameter count as the filename states it: "1.7B", "1.5B".
+  const sizeMatch = file.match(/(\d+(?:\.\d+)?)B(?:[-_.]|$)/i);
+  const parameterSize = sizeMatch ? `${sizeMatch[1]}B` : "";
+
+  let size = 0;
+  let modifiedAt = new Date(0).toISOString();
+  try {
+    const st = statSync(hefPath);
+    size = st.size;
+    modifiedAt = st.mtime.toISOString();
+  } catch {
+    // Server would not have started without the HEF, but never fail a
+    // metadata request over a stat.
+  }
+
+  return {
+    details: {
+      parent_model: "",
+      format: "hef",
+      family,
+      families: family ? [family] : [],
+      parameter_size: parameterSize,
+      quantization_level: "",
+    },
+    size,
+    modifiedAt,
+    architecture: family,
+  };
+}
+
+/**
+ * Whether this server can serve the requested model name.
+ *
+ * Exactly one HEF is loaded at startup and there is no pull path, so any other
+ * name is unservable. Answering it anyway with the loaded model is the worst
+ * outcome: a client pointed at the wrong model gets plausible replies and no
+ * indication anything is wrong.
+ *
+ * The tag is treated loosely -- `qwen3` matches `qwen3:1.7b` -- because with a
+ * single model there is nothing to disambiguate, and clients vary in whether
+ * they send one. An absent name means "whatever you have".
+ */
+function canServeModel(requested: string | undefined, configured: string): boolean {
+  if (!requested) return true;
+  if (requested === configured) return true;
+  return requested.split(":")[0] === configured.split(":")[0];
+}
+
+function modelNotFound(requested: string): { error: string } {
+  return { error: `model "${requested}" not found, try pulling it first` };
 }
 
 function mapOptions(
@@ -114,6 +208,9 @@ export function createApp(
   config: ServerConfig,
 ): Hono {
   const app = new Hono();
+  // Stat the HEF once rather than per request; it cannot change under a
+  // running server, since the path is fixed at startup.
+  const modelMeta = describeModel(config.hefPath);
 
   // GET / — Ollama health check (clients probe this first)
   app.get("/", (c) => {
@@ -131,6 +228,9 @@ export function createApp(
     const msg = body.messages;
     console.log(msg.length);
     console.log(msg[msg.length - 1]);
+    if (!canServeModel(body.model, config.modelDisplayName)) {
+      return c.json(modelNotFound(body.model as string), 404);
+    }
     const messages = prependSystemPrompt(body.messages, config);
     const params = mapOptions(body.options);
     const tools = body.tools;
@@ -240,6 +340,9 @@ export function createApp(
   // POST /api/generate
   app.post("/api/generate", async (c) => {
     const body = (await c.req.json()) as GenerateRequest;
+    if (!canServeModel(body.model, config.modelDisplayName)) {
+      return c.json(modelNotFound(body.model as string), 404);
+    }
     const messages: Message[] = [];
     const systemContent = body.system ?? config.systemPrompt;
     if (systemContent) {
@@ -334,17 +437,10 @@ export function createApp(
         {
           name: config.modelDisplayName,
           model: config.modelDisplayName,
-          modified_at: new Date().toISOString(),
-          size: 0,
+          modified_at: modelMeta.modifiedAt,
+          size: modelMeta.size,
           digest: "",
-          details: {
-            parent_model: "",
-            format: "hef",
-            family: "qwen2",
-            families: ["qwen2"],
-            parameter_size: "1.5B",
-            quantization_level: "",
-          },
+          details: modelMeta.details,
         },
       ],
     });
@@ -358,25 +454,22 @@ export function createApp(
   // POST /api/show
   app.post("/api/show", async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    const name = body.name ?? body.model ?? config.modelDisplayName;
+    const requested = body.name ?? body.model;
+    if (!canServeModel(requested, config.modelDisplayName)) {
+      return c.json(modelNotFound(requested), 404);
+    }
     return c.json({
-      name,
-      model: name,
+      name: config.modelDisplayName,
+      model: config.modelDisplayName,
       modelfile: "",
       parameters: "",
       template: llm.getPromptTemplate(),
-      details: {
-        parent_model: "",
-        format: "hef",
-        family: "qwen2",
-        families: ["qwen2"],
-        parameter_size: "1.5B",
-        quantization_level: "",
-      },
-      model_info: {
-        "general.architecture": "qwen2",
-        "general.parameter_count": 1_500_000_000,
-      },
+      details: modelMeta.details,
+      // Only the architecture is actually known. An exact parameter count used
+      // to be reported here and was a guess dressed up as a measurement.
+      model_info: modelMeta.architecture
+        ? { "general.architecture": modelMeta.architecture }
+        : {},
     });
   });
 
